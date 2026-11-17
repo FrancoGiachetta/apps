@@ -24,8 +24,14 @@ export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = asy
   });
 
   if (!response.ok) {
-    throw new Error(`Non-200 (${response.status}) response for GET Request`);
+    return {
+      status: response.status,
+      body: { message: `Non-200 (${response.status}) response for GET Request` },
+    };
   }
 
-  return { forms: await response.json() };
+  return {
+    status: 200,
+    body: { forms: await response.json() },
+  };
 };

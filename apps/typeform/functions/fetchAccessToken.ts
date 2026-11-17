@@ -26,7 +26,7 @@ export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = asy
   const { clientId, clientSecret } = context.appInstallationParameters as InstallationParameters;
 
   if (!code) {
-    throw new Error('No code was provided');
+    return { status: 400, body: { message: 'No code was provided' } };
   }
 
   const body =
@@ -48,5 +48,5 @@ export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = asy
 
   const { access_token, expires_in } = await response.json();
 
-  return { access_token, expires_in };
+  return { status: 200, body: { access_token, expires_in } };
 };
