@@ -37,6 +37,10 @@ const initialState = {
 };
 const AUTH_ERROR_CODES = [401, 403];
 
+type FormsActionResult =
+  | { status: 200; body: TypeFormResponse }
+  | { status: number; body: { message: string } };
+
 const isStaleData = (value: string, forms: FormOption[]): boolean => {
   if (value) {
     if (forms.length === 0) {
@@ -123,18 +127,22 @@ export function TypeFormField({ sdk }: Props) {
   useEffect(() => {
     const fetchForms = async () => {
       try {
-        const response = await fetch(`/forms/${selectedWorkspaceId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
+        const actionCall = await sdk.cma.appActionCall.createWithResponse(
+          {
+            appDefinitionId: sdk.ids.app!,
+            appActionId: 'handleFormsAction',
           },
-        });
+          { parameters: { token, workspaceId: selectedWorkspaceId } }
+        );
 
-        if (AUTH_ERROR_CODES.includes(response.status)) {
+        const { status, body } = JSON.parse(actionCall.response.body) as FormsActionResult;
+
+        if (AUTH_ERROR_CODES.includes(status)) {
           // clear everything in case token is expired
           resetLocalStorage();
           dispatch({ type: ACTION_TYPES.RESET });
         } else {
-          const result = (await response.json()) as TypeFormResponse;
+          const result = body as TypeFormResponse;
           const normalizedForms = normalizeFormResponse(result);
           dispatch({
             type: ACTION_TYPES.INIT,

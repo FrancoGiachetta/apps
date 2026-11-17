@@ -2,11 +2,11 @@
   "functions": [
     {
       "id": "handleForms",
-      "name": "App Action Function Template",
-      "description": "Template for creating custom app actions. Add your own code to define how your app should respond when an action is triggered.",
+      "name": "Handle forms",
+      "description": "Lists the Typeform forms of a workspace.",
       "path": "functions/handleForms.js",
       "entryFile": "functions/handleForms.ts",
-      "allowNetworks": [],
+      "allowNetworks": ["https://api.typeform.com"],
       "accepts": [
         "appaction.call"
       ]
@@ -36,12 +36,25 @@
   ],
   "actions": [
     {
-      "id": "exampleAction",
-      "name": "Example Action",
+      "id": "handleFormsAction",
+      "name": "Handle forms action",
       "type": "function-invocation",
-      "functionId": "appactionCall",
+      "functionId": "handleForms",
       "category": "Custom",
-      "parameters": []
+      "parameters": [
+        {
+          "id": "token",
+          "name": "Token",
+          "type": "Symbol",
+          "required": true
+        },
+        {
+          "id": "workspaceId",
+          "name": "Workspace ID",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
     }
   ]
 }

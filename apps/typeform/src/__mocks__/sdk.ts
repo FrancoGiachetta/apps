@@ -5,6 +5,12 @@ export const sdk: any = {
     space: 'test-space',
     environment: 'master',
     user: '123',
+    app: 'test-app',
+  },
+  cma: {
+    appActionCall: {
+      createWithResult: vi.fn(),
+    },
   },
   app: {
     setReady: vi.fn(),
