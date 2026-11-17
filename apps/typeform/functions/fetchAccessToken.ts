@@ -4,71 +4,49 @@ import type {
   FunctionTypeEnum,
   AppActionRequest,
 } from '@contentful/node-apps-toolkit';
-import { type PlainClientAPI, createClient } from 'contentful-management';
+import { BASE_URL } from './helpers/constants';
 
-/**
- * App Action Function Template
- *
- * This template provides a starting point for creating an App Action function.
- * You'll need to implement your custom logic in the handler function below.
- */
+const ENDPOINT = `${BASE_URL}/oauth/token`;
 
-// TODO: Define your App Action parameters here
-// These parameters should match what you configured in your App Action definition
-type AppActionParameters = {
-  // Example:
-  // paramName: string;
-  // numberParam: number;
-  // booleanParam: boolean;
+type FetchAccessTokenParameters = {
+  code: string;
+  origin: string;
 };
 
-function initContentfulManagementClient(context: FunctionEventContext): PlainClientAPI {
-  if (!context.cmaClientOptions) {
-    throw new Error(
-      'Contentful Management API client options are only provided for certain function types. To learn more about using the CMA within functions, see https://www.contentful.com/developers/docs/extensibility/app-framework/functions/#using-the-cma.'
-    );
-  }
-  return createClient(context.cmaClientOptions, {
-    type: 'plain',
-    defaults: {
-      spaceId: context.spaceId,
-      environmentId: context.environmentId,
-    },
-  });
-}
+type InstallationParameters = {
+  clientId: string;
+  clientSecret: string;
+};
 
-/**
- * This handler is invoked when your App Action is called
- *
- * @param event - Contains the parameters passed to your App Action
- * @param context - Provides access to the CMA client and other context information
- */
 export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = async (
-  event: AppActionRequest<'Custom', AppActionParameters>,
+  event: AppActionRequest<'Custom', FetchAccessTokenParameters>,
   context: FunctionEventContext
 ) => {
-  // Instantiate an authenticated CMA client to interact with Contentful
-  const cma = initContentfulManagementClient(context);
+  const { code, origin } = event.body;
+  const { clientId, clientSecret } = context.appInstallationParameters as InstallationParameters;
 
-  // Extract parameters from the event body
-  // const { paramName } = event.body;
+  if (!code) {
+    throw new Error('No code was provided');
+  }
 
-  // TODO: Implement your custom logic here
+  const body =
+    `grant_type=authorization_code&code=${code}&client_id=${clientId}&` +
+    `client_secret=${clientSecret}&redirect_uri=${encodeURIComponent(origin)}/callback`;
 
-  // Examples of what you could do:
-  // 1. Fetch or modify content with the CMA client
-  // 2. Call external APIs
-  // 3. Transform data
-  // 4. Create or update entries
+  const response = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body,
+  });
 
-  // Return your response data
-  // This will be available in the App Action response
-  return {
-    // Add your response data here
-    message: 'TODO: Replace this with your implementation',
-    timestamp: new Date().toISOString(),
+  if (!response.ok) {
+    console.error('Typeform token exchange failed, got response:', response.status);
+    throw new Error('Typeform token exchange failed');
+  }
 
-    // Uncomment to see the event data during development
-    // event: event,
-  };
+  const { access_token, expires_in } = await response.json();
+
+  return { access_token, expires_in };
 };
