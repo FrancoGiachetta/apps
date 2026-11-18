@@ -6,7 +6,6 @@ import { TypeformOAuth } from '../Auth/TypeformOAuth';
 import { styles } from './styles';
 // @ts-ignore 2307
 import logo from './typeform-icon.svg';
-import { isUserAuthenticated, getToken, resetLocalStorage } from '../utils';
 import { EditIcon, EntryIcon } from '@contentful/f36-icons';
 
 interface Props {
@@ -16,7 +15,7 @@ interface Props {
 enum ACTION_TYPES {
   INIT = 'INIT',
   UPDATE_VALUE = 'UPDATE_VALUE',
-  UPDATE_TOKEN = 'UPDATE_TOKEN',
+  SET_CONNECTED = 'SET_CONNECTED',
   RESET = 'RESET',
   ERROR = 'ERROR',
 }
@@ -31,7 +30,7 @@ const initialState = {
     id: '',
   } as FormOption,
   hasStaleData: false,
-  token: getToken(),
+  connected: null as boolean | null,
   forms: [] as FormOption[],
   loading: true,
 };
@@ -60,7 +59,7 @@ const getSelectedForm = (value: string, forms: FormOption[]) => {
 export function TypeFormField({ sdk }: Props) {
   const { selectedWorkspaceId } = sdk.parameters.installation as InstallationParameters;
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { loading, forms, value, hasStaleData, selectedForm, error, token } = state;
+  const { loading, forms, value, hasStaleData, selectedForm, error, connected } = state;
 
   function reducer(
     state = initialState,
@@ -103,13 +102,13 @@ export function TypeFormField({ sdk }: Props) {
           selectedForm: initialState.selectedForm,
         };
       }
-      case ACTION_TYPES.UPDATE_TOKEN: {
-        const { token } = action.payload;
+      case ACTION_TYPES.SET_CONNECTED: {
+        const { connected } = action.payload;
         return {
           ...state,
-          loading: true,
+          loading: connected,
           error: false,
-          token,
+          connected,
         };
       }
       case ACTION_TYPES.ERROR: {
@@ -121,6 +120,32 @@ export function TypeFormField({ sdk }: Props) {
   }
 
   useEffect(() => {
+    const checkStatus = async () => {
+      try {
+        const actionCall = await sdk.cma.appActionCall.createWithResponse(
+          {
+            appDefinitionId: sdk.ids.app!,
+            appActionId: 'checkStatusAction',
+          },
+          { parameters: {} }
+        );
+
+        const { body } = JSON.parse(actionCall.response.body);
+        dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: body.connected === true } });
+      } catch (_error) {
+        dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: false } });
+      }
+    };
+    checkStatus();
+    // Start auto resizer to adjust field height
+    sdk.window.startAutoResizer();
+  }, [sdk]);
+
+  useEffect(() => {
+    if (!connected) {
+      return;
+    }
+
     const fetchForms = async () => {
       try {
         const actionCall = await sdk.cma.appActionCall.createWithResponse(
@@ -128,15 +153,15 @@ export function TypeFormField({ sdk }: Props) {
             appDefinitionId: sdk.ids.app!,
             appActionId: 'handleFormsAction',
           },
-          { parameters: { token, workspaceId: selectedWorkspaceId } }
+          { parameters: { workspaceId: selectedWorkspaceId } }
         );
 
         const { status, body } = JSON.parse(actionCall.response.body);
 
         if (AUTH_ERROR_CODES.includes(status)) {
-          // clear everything in case token is expired
-          resetLocalStorage();
+          // clear everything in case the connection is no longer valid
           dispatch({ type: ACTION_TYPES.RESET });
+          dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: false } });
         } else {
           const result = body as TypeFormResponse;
           const normalizedForms = normalizeFormResponse(result);
@@ -148,16 +173,11 @@ export function TypeFormField({ sdk }: Props) {
           });
         }
       } catch (error) {
-        // only show error dialog is the user is logged in
-        if (isUserAuthenticated()) {
-          dispatch({ type: ACTION_TYPES.ERROR });
-        }
+        dispatch({ type: ACTION_TYPES.ERROR });
       }
     };
     fetchForms();
-    // Start auto resizer to adjust field height
-    sdk.window.startAutoResizer();
-  }, [token, sdk.window, selectedWorkspaceId]);
+  }, [connected, sdk, selectedWorkspaceId]);
 
   const onChange = (event: any) => {
     const value = event.currentTarget.value;
@@ -185,14 +205,17 @@ export function TypeFormField({ sdk }: Props) {
     }));
   };
 
-  if (!isUserAuthenticated()) {
+  if (connected === null) {
+    return null;
+  }
+
+  if (!connected) {
     return (
       <TypeformOAuth
         aria-label="typeform-auth"
+        sdk={sdk}
         isFullWidth={false}
-        setToken={(token: string) =>
-          dispatch({ type: ACTION_TYPES.UPDATE_TOKEN, payload: { token } })
-        }
+        onConnected={() => dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: true } })}
       />
     );
   }

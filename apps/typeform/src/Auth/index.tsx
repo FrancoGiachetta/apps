@@ -1,50 +1,50 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useState, useEffect } from 'react';
 import { TypeformOAuth } from './TypeformOAuth';
-import { AppExtensionSDK } from '@contentful/app-sdk';
+import { AppExtensionSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import { AppConfig } from '../AppConfig';
 import { styles } from '../AppConfig/styles';
 // @ts-ignore 2307
 import logo from '../AppConfig/config-screen-logo.svg';
 import { Paragraph, Heading, TextLink } from '@contentful/f36-components';
-import { getToken, tokenIsExpired, tokenWillExpireSoon, resetLocalStorage } from '../utils';
 
 interface Props {
-  sdk: AppExtensionSDK;
+  sdk: ConfigAppSDK;
 }
 
 export default function AuthWrapper({ sdk }: Props) {
-  let expirationWatchInterval = React.useRef<NodeJS.Timeout | undefined>(undefined);
-  const [token, setToken] = useState(getToken());
-  const [expireSoon, setExpireSoon] = useState(false);
+  const [connected, setConnected] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const refreshToken = () => {
-      if (tokenIsExpired()) {
-        resetLocalStorage();
-      } else if (tokenWillExpireSoon()) {
-        setExpireSoon(true);
+    const checkStatus = async () => {
+      try {
+        const actionCall = await sdk.cma.appActionCall.createWithResponse(
+          {
+            appDefinitionId: sdk.ids.app!,
+            appActionId: 'checkStatusAction',
+          },
+          { parameters: {} }
+        );
+
+        const { body } = JSON.parse(actionCall.response.body);
+        setConnected(body.connected);
+      } catch (_error) {
+        setConnected(false);
       }
     };
 
-    const clearExpirationInterval = () => {
-      if (expirationWatchInterval.current) {
-        clearInterval(expirationWatchInterval.current);
-      }
-    };
+    checkStatus();
+  }, [sdk]);
 
-    const watchForExpiration = () => {
-      clearExpirationInterval();
-      expirationWatchInterval.current = setInterval(refreshToken, 5000);
-    };
+  useEffect(() => {
+    // AppConfig marks the app as ready once it has loaded when connected
+    if (!connected) {
+      sdk.app.setReady();
+    }
+  }, [connected, sdk]);
 
-    watchForExpiration();
-    refreshToken();
-    return () => clearExpirationInterval();
-  }, []);
-
-  if (token) {
-    return <AppConfig sdk={sdk} expireSoon={expireSoon} />;
+  if (connected) {
+    return <AppConfig sdk={sdk} onDisconnected={() => setConnected(false)} />;
   } else {
     return (
       <div>
@@ -69,8 +69,7 @@ export default function AuthWrapper({ sdk }: Props) {
                   buttonType="primary"
                   sdk={sdk}
                   isFullWidth
-                  expireSoon={expireSoon}
-                  setToken={setToken}
+                  onConnected={() => setConnected(true)}
                 />
               </div>
             </div>

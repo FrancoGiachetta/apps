@@ -26,8 +26,6 @@ import {
   editorInterfacesToSelectedFields,
   selectedFieldsToTargetState,
   validateParameters,
-  getToken,
-  resetLocalStorage,
 } from '../utils';
 import { styles } from './styles';
 
@@ -37,13 +35,12 @@ import logo from './config-screen-logo.svg';
 const AUTH_ERROR_CODES = [401, 403];
 
 interface Props {
-  sdk: AppExtensionSDK;
-  expireSoon: boolean;
+  sdk: ConfigAppSDK;
+  onDisconnected: () => void;
 }
 
 interface State {
   selectedWorkspaceId: string;
-  accessToken: string;
   workspaces: WorkspaceOption[];
   contentTypes: ContentType[];
   selectedContentTypes: string[];
@@ -59,7 +56,6 @@ export class AppConfig extends React.Component<Props, State> {
     selectedContentTypes: [],
     selectedFields: {},
     selectedWorkspaceId: '',
-    accessToken: getToken(),
   };
 
   async componentDidMount() {
@@ -108,8 +104,7 @@ export class AppConfig extends React.Component<Props, State> {
       const { status, body } = JSON.parse(actionCall.response.body);
 
       if (AUTH_ERROR_CODES.includes(status)) {
-        resetLocalStorage();
-        this.setState({ accessToken: '' });
+        this.props.onDisconnected();
         return;
       }
 
@@ -129,9 +124,8 @@ export class AppConfig extends React.Component<Props, State> {
   };
 
   onAppConfigure = () => {
-    const { accessToken, selectedWorkspaceId, contentTypes, selectedFields } = this.state;
-    const parameters = { selectedWorkspaceId, accessToken };
-    const error = validateParameters(parameters);
+    const { selectedWorkspaceId, contentTypes, selectedFields } = this.state;
+    const error = validateParameters({ selectedWorkspaceId });
     const hasStaleWorkspaceIdSelected = !this.selectedWorkspaceIdIsValid();
 
     if (error) {
@@ -158,10 +152,6 @@ export class AppConfig extends React.Component<Props, State> {
 
   setWorkSpaceId = (id: string) => {
     this.setState({ selectedWorkspaceId: id.trim() });
-  };
-
-  setAccessToken = (token: string) => {
-    this.setState({ accessToken: token.trim() });
   };
 
   onSelectedFieldsChange = (selectedFields: SelectedFields) => {
