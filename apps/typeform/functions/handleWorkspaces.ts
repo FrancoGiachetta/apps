@@ -5,20 +5,26 @@ import type {
   AppActionRequest,
 } from '@contentful/node-apps-toolkit';
 import { BASE_URL } from './helpers/constants';
+import { getOAuthSdk } from './helpers/oauth';
 
-type AppActionParameters = {
-  token: string;
-};
+type AppActionParameters = Record<string, never>;
 
 export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = async (
-  event: AppActionRequest<'Custom', AppActionParameters>,
-  _context: FunctionEventContext
+  _event: AppActionRequest<'Custom', AppActionParameters>,
+  context: FunctionEventContext
 ) => {
-  const { token } = event.body;
+  let accessToken: string;
+
+  try {
+    ({ accessToken } = await getOAuthSdk(context).token());
+  } catch (error) {
+    console.error('Failed to get the Typeform access token:', error);
+    return { status: 401, body: { message: 'Typeform account is not connected.' } };
+  }
 
   const response = await fetch(`${BASE_URL}/workspaces`, {
     headers: {
-      Authorization: 'Bearer ' + token,
+      Authorization: 'Bearer ' + accessToken,
     },
   });
 

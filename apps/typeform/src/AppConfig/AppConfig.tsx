@@ -102,7 +102,7 @@ export class AppConfig extends React.Component<Props, State> {
           appDefinitionId: sdk.ids.app!,
           appActionId: 'handleWorkspacesAction',
         },
-        { parameters: { token: this.state.accessToken } }
+        { parameters: {} }
       );
 
       const { status, body } = JSON.parse(actionCall.response.body);
