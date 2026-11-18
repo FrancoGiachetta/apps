@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppExtensionSDK } from '@contentful/app-sdk';
+import { AppExtensionSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import get from 'lodash/get';
 import {
   Heading,
@@ -71,7 +71,7 @@ export class AppConfig extends React.Component<Props, State> {
       sdk.space.getContentTypes(),
       sdk.space.getEditorInterfaces(),
       sdk.app.getParameters(),
-      this.fetchWorkspaces(),
+      this.fetchWorkspaces(sdk),
     ]);
 
     const contentTypes = (contentTypesResponse as Hash).items as ContentType[];
@@ -95,22 +95,25 @@ export class AppConfig extends React.Component<Props, State> {
     );
   }
 
-  fetchWorkspaces = async () => {
+  fetchWorkspaces = async (sdk: ConfigAppSDK) => {
     try {
-      const response = await fetch(`/workspaces`, {
-        headers: {
-          Authorization: `Bearer ${this.state.accessToken}`,
+      const actionCall = await sdk.cma.appActionCall.createWithResponse(
+        {
+          appDefinitionId: sdk.ids.app!,
+          appActionId: 'handleWorkspacesAction',
         },
-      });
+        { parameters: { token: this.state.accessToken } }
+      );
 
-      if (AUTH_ERROR_CODES.includes(response.status)) {
+      const { status, body } = JSON.parse(actionCall.response.body);
+
+      if (AUTH_ERROR_CODES.includes(status)) {
         resetLocalStorage();
         this.setState({ accessToken: '' });
         return;
       }
 
-      const result: WorkspacesResponse = await response.json();
-      this.setState({ workspaces: this.normalizeWorkspaceResponse(result) });
+      this.setState({ workspaces: this.normalizeWorkspaceResponse(body) });
     } catch (_error) {
       this.props.sdk.notifier.error(
         'There was a problem fetching your Typeform workspaces. Please try again.'

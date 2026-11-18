@@ -12,11 +12,11 @@ configure({
 
 describe('TypeFormField', () => {
   beforeEach(() => {
-    mockSdk.cma.appActionCall.createWithResult.mockResolvedValue({
-      sys: { status: 'succeeded', result: { status: 200, body: typeforms } },
+    mockSdk.cma.appActionCall.createWithResponse.mockResolvedValue({
+      response: { body: JSON.stringify({ status: 200, body: typeforms }) },
     });
   });
-  
+
   it('should render successfully when the user is signed in', async () => {
     Object.defineProperty(window, 'localStorage', {
       value: {
@@ -49,8 +49,8 @@ describe('TypeFormField', () => {
       writable: true,
     });
 
-    mockSdk.cma.appActionCall.createWithResult.mockResolvedValue({
-      sys: { status: 'succeeded', result: { status: 500, body: { message: 'Some error' } } },
+    mockSdk.cma.appActionCall.createWithResponse.mockResolvedValue({
+      response: { body: JSON.stringify({ status: 500, body: { message: 'Some error' } }) },
     });
 
     const component = render(<TypeFormField sdk={mockSdk} />);

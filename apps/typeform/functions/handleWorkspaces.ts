@@ -10,18 +10,6 @@ type AppActionParameters = {
   token: string;
 };
 
-const makeError = (res: Response) => {
-  const error: Error = new Error(`Non-200 (${res.status}) response for GET Request`);
-
-  try {
-    error.cause = res.json();
-  } catch (e) {
-    error.cause = 'Details could not be parsed';
-  }
-
-  return error;
-};
-
 export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = async (
   event: AppActionRequest<'Custom', AppActionParameters>,
   _context: FunctionEventContext
@@ -35,11 +23,22 @@ export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = asy
   });
 
   if (!response.ok) {
-    const error = makeError(response);
-    throw error;
+    let details: unknown;
+
+    try {
+      details = await response.json();
+    } catch (e) {
+      details = 'Details could not be parsed';
+    }
+
+    return {
+      status: response.status,
+      body: { message: `Non-200 (${response.status}) response for GET Request`, details },
+    };
   }
 
   return {
-    worksapces: await response.json(),
+    status: 200,
+    body: { workspaces: await response.json() },
   };
 };

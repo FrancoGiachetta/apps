@@ -4,7 +4,7 @@
       "id": "handleForms",
       "name": "Handle forms",
       "description": "Lists the Typeform forms of a workspace.",
-      "path": "functions/handleForms.js",
+      "path": "functions/handleForms.ts",
       "entryFile": "functions/handleForms.ts",
       "allowNetworks": ["https://api.typeform.com"],
       "accepts": [
@@ -13,11 +13,11 @@
     },
     {
       "id": "handleWorkspaces",
-      "name": "App Action Function Template",
-      "description": "Template for creating custom app actions. Add your own code to define how your app should respond when an action is triggered.",
-      "path": "functions/handleWorkspaces.js",
+      "name": "Handle workspaces",
+      "description": "Lists the Typeform workspaces of the authenticated user.",
+      "path": "functions/handleWorkspaces.ts",
       "entryFile": "functions/handleWorkspaces.ts",
-      "allowNetworks": [],
+      "allowNetworks": ["https://api.typeform.com"],
       "accepts": [
         "appaction.call"
       ]
@@ -26,7 +26,7 @@
       "id": "fetchAccessToken",
       "name": "App Action Function Template",
       "description": "Template for creating custom app actions. Add your own code to define how your app should respond when an action is triggered.",
-      "path": "functions/fetchAccessToken.js",
+      "path": "functions/fetchAccessToken.ts",
       "entryFile": "functions/fetchAccessToken.ts",
       "allowNetworks": [],
       "accepts": [
@@ -51,6 +51,21 @@
         {
           "id": "workspaceId",
           "name": "Workspace ID",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "handleWorkspacesAction",
+      "name": "Handle workspaces action",
+      "type": "function-invocation",
+      "functionId": "handleWorkspaces",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "token",
+          "name": "Token",
           "type": "Symbol",
           "required": true
         }

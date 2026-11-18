@@ -1,5 +1,5 @@
 import React, { useEffect, useReducer } from 'react';
-import { FieldExtensionSDK, AppExtensionSDK } from '@contentful/app-sdk';
+import { FieldAppSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import { Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { TypeFormResponse, FormOption, InstallationParameters } from '../typings';
 import { TypeformOAuth } from '../Auth/TypeformOAuth';
@@ -10,7 +10,7 @@ import { isUserAuthenticated, getToken, resetLocalStorage } from '../utils';
 import { EditIcon, EntryIcon } from '@contentful/f36-icons';
 
 interface Props {
-  sdk: FieldExtensionSDK & AppExtensionSDK;
+  sdk: FieldAppSDK & ConfigAppSDK;
 }
 
 enum ACTION_TYPES {
@@ -36,10 +36,6 @@ const initialState = {
   loading: true,
 };
 const AUTH_ERROR_CODES = [401, 403];
-
-type FormsActionResult =
-  | { status: 200; body: TypeFormResponse }
-  | { status: number; body: { message: string } };
 
 const isStaleData = (value: string, forms: FormOption[]): boolean => {
   if (value) {
@@ -135,7 +131,7 @@ export function TypeFormField({ sdk }: Props) {
           { parameters: { token, workspaceId: selectedWorkspaceId } }
         );
 
-        const { status, body } = JSON.parse(actionCall.response.body) as FormsActionResult;
+        const { status, body } = JSON.parse(actionCall.response.body);
 
         if (AUTH_ERROR_CODES.includes(status)) {
           // clear everything in case token is expired

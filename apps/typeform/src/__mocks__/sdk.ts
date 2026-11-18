@@ -9,7 +9,7 @@ export const sdk: any = {
   },
   cma: {
     appActionCall: {
-      createWithResult: vi.fn(),
+      createWithResponse: vi.fn(),
     },
   },
   app: {
