@@ -4,7 +4,7 @@
       "id": "handleForms",
       "name": "Handle forms",
       "description": "Lists the Typeform forms of a workspace.",
-      "path": "functions/handleForms.ts",
+      "path": "functions/handleForms.js",
       "entryFile": "functions/handleForms.ts",
       "allowNetworks": [
         "https://api.typeform.com"
@@ -17,7 +17,7 @@
       "id": "handleWorkspaces",
       "name": "Handle workspaces",
       "description": "Lists the Typeform workspaces of the authenticated user.",
-      "path": "functions/handleWorkspaces.ts",
+      "path": "functions/handleWorkspaces.js",
       "entryFile": "functions/handleWorkspaces.ts",
       "allowNetworks": [
         "https://api.typeform.com"
@@ -33,7 +33,8 @@
       "path": "functions/initiateOauth.js",
       "entryFile": "functions/initiateOauth.ts",
       "allowNetworks": [
-        "https://api.typeform.com"
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
       ],
       "accepts": [
         "appaction.call"
@@ -46,7 +47,8 @@
       "path": "functions/completeOauth.js",
       "entryFile": "functions/completeOauth.ts",
       "allowNetworks": [
-        "https://api.typeform.com"
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
       ],
       "accepts": [
         "appaction.call"
@@ -59,7 +61,8 @@
       "path": "functions/checkStatus.js",
       "entryFile": "functions/checkStatus.ts",
       "allowNetworks": [
-        "https://api.typeform.com"
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
       ],
       "accepts": [
         "appaction.call"
