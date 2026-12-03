@@ -1,27 +1,28 @@
-'use strict';
+import { DetectLabelsCommand } from '@aws-sdk/client-rekognition';
 
-const IMAGES_BASE = 'https://images.ctfassets.net';
+export const IMAGES_BASE = 'https://images.ctfassets.net';
 
-const fetchImage = async (imageUrl, fetch) => {
+const fetchImage = async (imageUrl) => {
   const res = await fetch(imageUrl);
 
-  if (res.status === 200) {
-    return res.arrayBuffer();
-  } else {
+  if (res.status !== 200) {
     throw new Error(`Non-200 (${res.status}) response for GET ${imageUrl}.`);
   }
+
+  return new Uint8Array(await res.arrayBuffer());
 };
 
-const getDetectParams = (imageData) => ({
+export const getDetectParams = (imageData) => ({
   Image: { Bytes: imageData },
   MaxLabels: 10,
   MinConfidence: 70.0,
 });
 
-module.exports = async (path, { fetch, rekog }) => {
-  const imageData = await fetchImage(IMAGES_BASE + path, fetch);
-  const params = getDetectParams(imageData);
-  const tags = await rekog.detectLabels(params).promise();
+export const tag = async (path, rekognitionClient) => {
+  const imageData = await fetchImage(IMAGES_BASE + path);
+  const { Labels = [] } = await rekognitionClient.send(
+    new DetectLabelsCommand(getDetectParams(imageData))
+  );
 
-  return tags.Labels.map((label) => label.Name);
+  return Labels.map((label) => label.Name);
 };

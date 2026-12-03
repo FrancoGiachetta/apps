@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "id": "tagImage",
+      "name": "Tag image",
+      "description": "Detects labels for an image in the Contentful Images CDN and returns them as tags",
+      "path": "functions/tagImage.js",
+      "entryFile": "functions/tagImage.js",
+      "allowNetworks": [
+        "images.ctfassets.net",
+        "rekognition.us-east-1.amazonaws.com",
+        "dynamodb.us-east-1.amazonaws.com"
+      ],
+      "accepts": ["appaction.call"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "tagImage",
+      "name": "Tag image",
+      "type": "function-invocation",
+      "functionId": "tagImage",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "imagePath",
+          "name": "Image path",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,5 @@
 import React from 'react';
 import { render, waitFor, configure, fireEvent, getByRole } from '@testing-library/react';
-import fetchMock from 'fetch-mock';
 import { vi } from 'vitest';
 import '@testing-library/jest-dom';
 
@@ -27,13 +26,21 @@ const sdk = {
   notifier: {
     error: vi.fn(),
   },
+  cma: {
+    appActionCall: {
+      createWithResponse: vi.fn(),
+    },
+  },
 };
+
+const actionResponse = (body) => ({ response: { body: JSON.stringify(body) } });
 
 configure({ testIdAttribute: 'data-test-id' });
 
 function renderComponent(sdk) {
   return render(
     <AITagView
+      sdk={sdk}
       space={sdk.space}
       entries={sdk.entry.fields}
       locale="en-US"
@@ -143,8 +150,6 @@ describe('AITagView', () => {
         contentType: 'image/png',
         details: { size: 200, height: 100, width: 100 },
       };
-      const expectedPath =
-        '/k3tebg1cbyuz/4dgP2U7BeMuk0icguS4qGw/59b8fe25285cdd1b5fcc69bd5555b3be/doge.jpeg';
 
       sdk.entry.fields.image.getValue.mockImplementation(() => ({
         sys: {
@@ -155,10 +160,10 @@ describe('AITagView', () => {
         fields: { file: { 'en-US': imgData } },
       }));
       sdk.entry.fields.imageTags.getValue.mockImplementation(() => []);
-      fetchMock.get(`/tags/${expectedPath}`, { tags: ['ai-tag-1', 'ai-tag-2', 'ai-tag-3'] });
+      sdk.cma.appActionCall.createWithResponse.mockResolvedValue(
+        actionResponse({ ok: true, data: { tags: ['ai-tag-1', 'ai-tag-2', 'ai-tag-3'] } })
+      );
     });
-
-    afterEach(() => fetchMock.reset());
 
     it('should fetch tags and render them on btn click', async () => {
       const appView = renderComponent(sdk);

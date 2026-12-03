@@ -5,14 +5,31 @@ import get from 'lodash.get';
 
 import { styles } from './styles';
 
-async function callAPI(url) {
-  const res = await fetch(`/tags/${url}`);
-  const data = await res.json();
-  return data.tags;
+const TAG_IMAGE_ACTION_ID = 'tagImage';
+
+async function callAPI(sdk, imagePath) {
+  const { response } = await sdk.cma.appActionCall.createWithResponse(
+    {
+      spaceId: sdk.ids.space,
+      environmentId: sdk.ids.environment,
+      appDefinitionId: sdk.ids.app,
+      appActionId: TAG_IMAGE_ACTION_ID,
+    },
+    { parameters: { imagePath } }
+  );
+
+  const result = JSON.parse(response.body);
+
+  if (!result.ok) {
+    throw new Error(result.error || 'Image tagging failed.');
+  }
+
+  return result.data.tags;
 }
 
 export class AITagView extends React.Component {
   static propTypes = {
+    sdk: PropTypes.object.isRequired,
     entries: PropTypes.object.isRequired,
     notifier: PropTypes.object.isRequired,
     locale: PropTypes.string.isRequired,
@@ -109,7 +126,7 @@ export class AITagView extends React.Component {
     this.setState({ isFetchingTags: true });
 
     try {
-      const aiTags = await callAPI(imagePath);
+      const aiTags = await callAPI(this.props.sdk, imagePath);
 
       // upload new tags
       const newTags = this.state.overwrite ? aiTags : [...aiTags, ...this.state.tags];

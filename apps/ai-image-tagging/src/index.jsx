@@ -16,6 +16,7 @@ init((sdk) => {
 
     render(
       <AITagView
+        sdk={sdk}
         entries={sdk.entry.fields}
         space={sdk.space}
         locale={sdk.locales.default}
