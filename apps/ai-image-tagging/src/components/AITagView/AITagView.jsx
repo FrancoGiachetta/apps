@@ -30,20 +30,18 @@ async function callAPI(sdk, imagePath) {
 export class AITagView extends React.Component {
   static propTypes = {
     sdk: PropTypes.object.isRequired,
-    entries: PropTypes.object.isRequired,
-    notifier: PropTypes.object.isRequired,
-    locale: PropTypes.string.isRequired,
-    space: PropTypes.object.isRequired,
   };
 
   constructor(props) {
     super(props);
 
+    const { fields } = props.sdk.entry;
+
     this.state = {
       value: '',
-      tags: props.entries.imageTags.getValue() || [],
+      tags: fields.imageTags.getValue() || [],
       overwrite: true,
-      isMissingImage: !props.entries.image.getValue(),
+      isMissingImage: !fields.image.getValue(),
       unsupportedImageType: false,
       imageRequirementsNotMet: false,
       isFetchingTags: false,
@@ -53,9 +51,9 @@ export class AITagView extends React.Component {
   }
 
   componentDidMount() {
-    this.props.entries.image.onValueChanged(() => {
+    this.props.sdk.entry.fields.image.onValueChanged(() => {
       this.setState(() => ({
-        isMissingImage: !this.props.entries.image.getValue(),
+        isMissingImage: !this.props.sdk.entry.fields.image.getValue(),
       }));
       // always validate the image
       this.validateImage();
@@ -65,13 +63,13 @@ export class AITagView extends React.Component {
   validateImage = async () => {
     const MAX_FILE_SIZE = 5 * Math.pow(2, 20); // 5MB limit from AWS Rekognition
     const MIN_DIMENSION_SIZE = 80; // 80px limit
-    const imageId = get(this.props.entries.image.getValue(), 'sys.id');
+    const imageId = get(this.props.sdk.entry.fields.image.getValue(), 'sys.id');
     if (!imageId) {
       return;
     }
 
-    const file = await this.props.space.getAsset(imageId);
-    const locale = this.props.locale;
+    const file = await this.props.sdk.space.getAsset(imageId);
+    const locale = this.props.sdk.locales.default;
     const contentType = get(file, `fields.file.${locale}.contentType`);
     const details = get(file, `fields.file.${locale}.details`);
     // test if file extension is PNG/JPEG/JPG
@@ -95,7 +93,7 @@ export class AITagView extends React.Component {
 
   updateTags = async (tags) => {
     const tagsWithoutDuplicates = [...new Set(tags)];
-    await this.props.entries.imageTags.setValue(tagsWithoutDuplicates);
+    await this.props.sdk.entry.fields.imageTags.setValue(tagsWithoutDuplicates);
     this.setState(() => ({
       tags: tagsWithoutDuplicates,
     }));
@@ -118,9 +116,9 @@ export class AITagView extends React.Component {
   };
 
   fetchTags = async () => {
-    const imageId = get(this.props.entries.image.getValue(), 'sys.id');
-    const file = await this.props.space.getAsset(imageId);
-    const locale = this.props.locale;
+    const imageId = get(this.props.sdk.entry.fields.image.getValue(), 'sys.id');
+    const file = await this.props.sdk.space.getAsset(imageId);
+    const locale = this.props.sdk.locales.default;
     const fullURL = get(file, `fields.file.${locale}.url`);
     const imagePath = new URL(`${window.location.protocol}${fullURL}`).pathname;
     this.setState({ isFetchingTags: true });
@@ -132,7 +130,7 @@ export class AITagView extends React.Component {
       const newTags = this.state.overwrite ? aiTags : [...aiTags, ...this.state.tags];
       this.updateTags(newTags);
     } catch (e) {
-      this.props.notifier.error('Image Tagging failed. Please try again later.');
+      this.props.sdk.notifier.error('Image Tagging failed. Please try again later.');
     } finally {
       this.setState(() => ({ isFetchingTags: false }));
     }

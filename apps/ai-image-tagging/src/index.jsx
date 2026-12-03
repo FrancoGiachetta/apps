@@ -14,15 +14,6 @@ init((sdk) => {
   if (sdk.location.is(locations.LOCATION_ENTRY_FIELD)) {
     sdk.window.startAutoResizer();
 
-    render(
-      <AITagView
-        sdk={sdk}
-        entries={sdk.entry.fields}
-        space={sdk.space}
-        locale={sdk.locales.default}
-        notifier={sdk.notifier}
-      />,
-      document.getElementById('root')
-    );
+    render(<AITagView sdk={sdk} />, document.getElementById('root'));
   }
 });

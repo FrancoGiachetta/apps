@@ -38,15 +38,7 @@ const actionResponse = (body) => ({ response: { body: JSON.stringify(body) } });
 configure({ testIdAttribute: 'data-test-id' });
 
 function renderComponent(sdk) {
-  return render(
-    <AITagView
-      sdk={sdk}
-      space={sdk.space}
-      entries={sdk.entry.fields}
-      locale="en-US"
-      notifier={sdk.notifier}
-    />
-  );
+  return render(<AITagView sdk={sdk} />);
 }
 
 describe('AITagView', () => {
